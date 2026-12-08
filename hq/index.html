@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>はねまわし 本部 タイムテーブル</title>
+  <!-- フォント：Google Fonts（無料）。読み込めない場合は端末のフォントで表示する -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700&display=swap">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./print.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <!-- ヘッダーは大会名を主役にし、「はねまわし」はフッターへ（docs/11）。日付は時計の上に出る -->
+    <!-- 画面の切り替えは左のメニュー（ふだんは閉じておく。docs/11） -->
+    <button type="button" id="nav-open" class="nav-btn" aria-label="メニューを開く" aria-controls="nav-drawer" aria-expanded="false" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+    </button>
+    <div class="title-box">
+      <span id="view-name" class="view-name"></span>
+      <h1 id="event-name" class="event-title">本部 タイムテーブル</h1>
+    </div>
+    <div class="topbar-meta">
+      <button type="button" id="store-label" class="pill pill-btn" title="保存先・接続の設定">この端末に保存</button>
+      <span class="clock-box">
+        <span id="today" class="today" aria-label="今日の日付"></span>
+        <span id="clock" class="clock" aria-label="現在時刻"></span>
+      </span>
+    </div>
+  </header>
+
+  <!-- 左のメニュー（docs/11）。アドレスの # で覚える（hq/#results、hq/#players、hq/#settings） -->
+  <dialog id="nav-drawer" class="drawer" aria-label="本部の画面">
+    <nav class="drawer-nav" id="drawer-nav" tabindex="-1">
+      <div class="drawer-head">
+        <span class="drawer-title">はねまわし</span>
+        <button type="button" id="nav-close" class="btn-text" aria-label="メニューを閉じる">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <a href="#timetable" data-view="timetable">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M4 10h16"/><path d="M10 10v10"/></svg>タイムテーブル
+      </a>
+      <a href="#results" data-view="results">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>結果
+      </a>
+      <a href="#players" data-view="players">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 3.5a4 4 0 0 1 0 7"/><path d="M19 14a7 7 0 0 1 3 6"/></svg>選手
+      </a>
+      <a href="#settings" data-view="settings">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9"/><path d="M17 6h3"/><path d="M15 4v4"/><path d="M4 12h3"/><path d="M11 12h9"/><path d="M9 10v4"/><path d="M4 18h11"/><path d="M19 18h1"/><path d="M17 16v4"/></svg>大会設定
+      </a>
+      <!-- 入口ページ（Pagesのルート）。画面の切り替えとは役割が違うので、線で区切って控えめに置く -->
+      <a href="../" class="drawer-home">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>入口ページ
+      </a>
+      <!-- 取込プレビューは手元の開発サーバーだけにある（Pagesには置かない）。手元で開いたときだけ出す（app.js） -->
+      <a href="../import-preview/" class="drawer-home" id="nav-import-preview" hidden>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/></svg>取込プレビュー
+      </a>
+    </nav>
+  </dialog>
+
+  <main>
+    <section id="empty" class="panel" hidden>
+      <h2>大会データがありません</h2>
+      <p>下の「大会データの読み込み」で、当日運用JSONを読み込んでください。</p>
+    </section>
+
+    <!-- 大会設定（docs/11）：概要・オーダーの設定・結果の設定・大会データの読み込み。大会データがないときは読み込みだけ -->
+    <section id="settings-view" hidden>
+      <section class="panel" id="st-summary-box">
+        <h2>大会の概要</h2>
+        <dl id="st-summary" class="st-list"></dl>
+        <p class="hint">大会名・日付・部・リーグ・コート・チームは、ここでは直せません。シミュレーターで直して、JSONを読み込み直してください（読み込んだJSONと食い違わないようにするため）。</p>
+      </section>
+      <section class="panel" id="st-order-box">
+        <div class="rs-head">
+          <h2>オーダーの設定</h2>
+          <button type="button" id="st-order-open" class="btn-outline btn-small">設定を変える</button>
+        </div>
+        <p id="st-order-state" class="hint"></p>
+        <dl id="st-order" class="st-list"></dl>
+      </section>
+      <section class="panel" id="st-result-box">
+        <div class="rs-head">
+          <h2>結果の設定</h2>
+          <button type="button" id="st-result-open" class="btn-outline btn-small">設定を変える</button>
+        </div>
+        <p class="hint">1マッチのルール、勝敗が決まったあとのダブルス、順位の決め方です。</p>
+        <dl id="st-result" class="st-list"></dl>
+      </section>
+      <section id="import-panel" class="panel">
+        <h2>大会データの読み込み</h2>
+        <p class="hint" id="import-note">シミュレーターが書き出した当日運用JSONを選びます。ファイルはこの端末の中だけで読み込み、外部へ送信しません。</p>
+        <input type="file" id="json-file" accept="application/json,.json">
+        <div id="import-result" hidden>
+          <p id="import-summary"></p>
+          <ul id="import-errors" class="msg-list error"></ul>
+          <details id="import-warnings-box">
+            <summary id="import-warnings-title"></summary>
+            <ul id="import-warnings" class="msg-list"></ul>
+          </details>
+          <div class="row">
+            <button type="button" id="do-import" class="btn-primary">この内容で取り込む</button>
+            <button type="button" id="cancel-import" class="btn-outline">やめる</button>
+          </div>
+        </div>
+        <div id="danger-zone" class="danger" hidden>
+          <p>この端末に保存している大会データ（進行状態を含む）を削除します。</p>
+          <button type="button" id="clear-data" class="btn-danger">この端末の大会データを削除</button>
+        </div>
+      </section>
+    </section>
+
+    <section id="board" hidden>
+      <div class="legend" id="legend"></div>
+      <div class="grid-wrap" id="grid-wrap">
+        <div class="grid" id="grid" role="grid" aria-label="タイムテーブル"></div>
+      </div>
+      <section id="unscheduled" class="panel" hidden>
+        <h2>未配置の対戦</h2>
+        <p class="hint">対戦を選んで「対戦の編集」→「コート・時間を変える」で配置します。</p>
+        <ul id="unscheduled-list" class="unsched-list"></ul>
+      </section>
+      <!-- 審判用紙の印刷の状況（docs/06）。対応の要るものだけ出す -->
+      <details class="panel" id="print-panel">
+        <summary>印刷の状況 <span id="print-count" class="order-count"></span></summary>
+        <div class="order-tools">
+          <label class="order-check"><input type="checkbox" id="print-show-all"> 印刷済み・オーダー待ちも表示</label>
+          <button type="button" id="print-all-ready" class="btn-outline btn-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><path d="M17 12h.01"/></svg>印刷待ちをまとめて印刷</button>
+        </div>
+        <p class="hint">印刷の画面では「カラー：白黒」「余白：デフォルト」「倍率：デフォルト」「ヘッダーとフッター：オフ」にしてください（インクの節約と、用紙の端が切れないようにするため）。</p>
+        <ul id="print-list" class="order-list print-list"></ul>
+      </details>
+      <details class="panel" id="order-panel">
+        <summary>オーダーの状況 <span id="order-count" class="order-count"></span></summary>
+        <div class="order-tools">
+          <label class="order-check"><input type="checkbox" id="order-show-all"> 提出済み・開始後も表示</label>
+        </div>
+        <ul id="order-list" class="order-list"></ul>
+      </details>
+      <details class="panel">
+        <summary>操作履歴</summary>
+        <ol id="log" class="log" reversed></ol>
+      </details>
+    </section>
+
+    <!-- 結果（docs/07）：結果未入力の一覧、リーグの順位表、リーグ戦以外の対戦 -->
+    <section id="results-view" hidden>
+      <section class="panel">
+        <h2>結果未入力 <span id="rs-missing-count" class="order-count"></span></h2>
+        <p id="rs-missing-empty" class="hint">終了して結果がまだの対戦はありません。</p>
+        <ul id="rs-missing" class="order-list"></ul>
+      </section>
+      <nav class="panel rs-switch" id="rs-switch" aria-label="表示する部とリーグ">
+        <div id="rs-divisions" class="rs-leagues" role="group" aria-label="部"></div>
+        <div id="rs-leagues" class="rs-leagues rs-subs" role="group" aria-label="リーグ"></div>
+      </nav>
+      <section class="panel" id="rs-standings-box">
+        <div class="rs-head">
+          <h2 id="rs-league-name"></h2>
+          <span id="rs-league-state" class="rs-league-state"></span>
+          <span id="rs-confirm" class="rs-confirm"></span>
+        </div>
+        <div class="rs-table-wrap"><table id="rs-table" class="rs-table"></table></div>
+        <div id="rs-legend" class="legend rs-legend"></div>
+        <div id="rs-ties"></div>
+        <p id="rs-criteria" class="hint"></p>
+      </section>
+      <section class="panel" id="rs-finals-box" hidden>
+        <h2 id="rs-finals-name"></h2>
+        <div id="rs-finals" class="rs-bracket"></div>
+        <p class="hint">左の対戦の勝者が右の対戦に進みます。「Aリーグ 1位」などの枠には、リーグの順位を確定するとチーム名が入ります。</p>
+      </section>
+      <section class="panel" id="rs-others-box">
+        <h2 id="rs-others-name">そのほかの対戦（オープン戦など）</h2>
+        <ul id="rs-others" class="order-list"></ul>
+      </section>
+    </section>
+
+    <section id="players-view" hidden>
+      <div class="pl-tools">
+        <label class="pl-filter">部 <select id="pl-division"></select></label>
+        <input type="search" id="pl-search" class="pl-search" placeholder="チーム名・選手名で探す" aria-label="チーム名・選手名で探す">
+      </div>
+      <p class="hint">当日の選手の追加・変更・削除をします。前の内容は操作履歴に残ります。別のチームに出る場合は、そのチームに追加してください。</p>
+      <div id="pl-teams" class="pl-teams"></div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <span class="footer-logo">はねまわし</span>
+    <small class="footer-credit">© 2026 WSS.RIO</small>
+  </footer>
+
+  <div class="actionbar" id="actionbar">
+    <span class="sel-box">
+      <span id="selection-info" class="sel-info">未選択</span>
+      <span id="selection-hint" class="sel-hint"></span>
+    </span>
+    <!-- ふだんの流れ（印刷→試合開始→終了）の順に並べる（docs/11） -->
+    <button type="button" class="btn-outline" id="act-print" title="選んだ対戦の審判用紙を印刷します（表紙＋試合ごとのスコアシート）">印刷</button>
+    <button type="button" class="btn-primary" id="act-start">試合開始</button>
+    <button type="button" class="btn-primary" id="act-end">終了</button>
+    <!-- 取消は開始・終了の押し間違いを戻すもの。終了の近くに控えめに置く（docs/11） -->
+    <button type="button" class="btn-text" id="act-undo" title="選んだ対戦の状態を1段階戻します（進行中→開始前、終了→進行中）">取消</button>
+    <span class="bar-sep" aria-hidden="true"></span>
+    <button type="button" class="btn-outline" id="act-order" title="選んだ対戦のオーダーの確認・代理入力・紙受領">オーダー</button>
+    <button type="button" class="btn-outline" id="act-result" title="選んだ対戦の結果を入れる・直す">結果</button>
+    <!-- 予定やチームを動かす操作はメニューにまとめる（docs/11） -->
+    <span class="menu-wrap">
+      <button type="button" class="btn-outline" id="act-edit" aria-haspopup="menu" aria-expanded="false" aria-controls="edit-menu">対戦の編集</button>
+      <div id="edit-menu" class="menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-act="move">コート・時間を変える<span class="menu-why"></span></button>
+        <button type="button" role="menuitem" data-act="team">チームを差し替える<span class="menu-why"></span></button>
+        <button type="button" role="menuitem" data-act="swap">入れ替える<span class="menu-why"></span></button>
+        <button type="button" role="menuitem" data-act="shift">時間をずらす<span class="menu-why"></span></button>
+      </div>
+    </span>
+    <!-- 選択の補助（ふだんはショートカットキーを使うので控えめにする） -->
+    <span class="bar-sep" aria-hidden="true"></span>
+    <span class="sel-tools">
+      <button type="button" class="btn-toggle" id="act-multi" aria-pressed="false" title="オンの間は、タップした対戦が次々に選択に加わります（iPadなどキーボードのない端末向け）">複数選択</button>
+      <button type="button" class="btn-text" id="act-clear">選択解除</button>
+    </span>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <!-- 保存中の印（通信に時間がかかるとき、止まって見えないように） -->
+  <div id="busy-note" class="busy-note" role="status" aria-live="polite" hidden><span class="busy-spin" aria-hidden="true"></span><span>保存しています…</span></div>
+
+  <dialog id="move-dialog">
+    <form method="dialog" id="move-form">
+      <h2>コート・時間変更</h2>
+      <p id="move-target"></p>
+      <label>コート <select id="move-court"></select></label>
+      <label>開始時刻 <select id="move-time"></select></label>
+      <ul id="move-errors" class="msg-list error"></ul>
+      <div class="row dlg-actions">
+        <button type="submit" value="ok" class="btn-primary">変更する</button>
+        <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="team-dialog">
+    <form method="dialog" id="team-form">
+      <h2>チームの差し替え</h2>
+      <p id="td-target"></p>
+      <label>差し替える枠 <select id="td-side"></select></label>
+      <label>差替え後のチーム <select id="td-team"></select></label>
+      <label>理由（任意） <input type="text" id="td-reason" class="text-input" maxlength="100" placeholder="例：棄権のため"></label>
+      <p class="hint">差し替えると、前のチームのオーダーは無効になります（内容は履歴に残ります）。開始前の対戦だけ差し替えられます。</p>
+      <div id="td-history"></div>
+      <ul id="td-errors" class="msg-list error"></ul>
+      <div class="row dlg-actions">
+        <button type="submit" value="ok" class="btn-primary">差し替える</button>
+        <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="player-dialog">
+    <form method="dialog" id="player-form">
+      <h2 id="pd-title">選手の追加</h2>
+      <p id="pd-team" class="hint"></p>
+      <p id="pd-removed-note" class="pd-note" hidden>この選手は削除済みです。オーダーの選択肢に出ません。</p>
+      <div class="pd-fields">
+        <label class="pd-field">名前 <input type="text" id="pd-name" class="text-input" maxlength="40" autocomplete="off"></label>
+        <div class="pd-pair">
+          <label class="pd-field">性別 <select id="pd-gender">
+            <option value="">未登録</option>
+            <option value="male">男性</option>
+            <option value="female">女性</option>
+          </select></label>
+          <label class="pd-field">年齢 <span class="pd-age"><input type="number" id="pd-age" class="text-input" min="1" max="129" inputmode="numeric"> 歳</span></label>
+        </div>
+        <p class="hint pd-help">年齢は空欄でもかまいません。</p>
+      </div>
+      <ul id="pd-errors" class="msg-list error"></ul>
+      <div class="row dlg-actions pd-actions">
+        <button type="submit" value="ok" class="btn-primary">保存する</button>
+        <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+        <!-- 削除はオーダーの選択肢から外すだけ。提出済みのオーダーと履歴の名前は残り、取り消せる -->
+        <button type="button" id="pd-delete" class="btn-text danger-text pd-side"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="shift-dialog">
+    <form method="dialog" id="shift-form">
+      <h2>時間をずらす</h2>
+      <p class="hint">選んだ対戦の開始時刻をまとめて動かします。コートは変わりません。ほかの対戦は動きません。</p>
+      <ul id="shift-list" class="msg-list"></ul>
+      <label>ずらす時間 <select id="shift-delta"></select></label>
+      <ul id="shift-errors" class="msg-list error"></ul>
+      <div class="row dlg-actions">
+        <button type="submit" value="ok" class="btn-primary">変更する</button>
+        <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="conn-dialog" class="conn-dialog">
+    <form method="dialog" id="conn-form">
+      <h2>保存先・接続の設定</h2>
+      <fieldset class="conn-modes">
+        <legend>保存先</legend>
+        <label class="conn-mode"><input type="radio" name="conn-mode" value="local"> この端末だけ <span class="hint">ほかの端末とは共有しません</span></label>
+        <label class="conn-mode"><input type="radio" name="conn-mode" value="gas"> 共有（GAS） <span class="hint">合言葉を入れた端末どうしで、10秒ごとに最新にします</span></label>
+      </fieldset>
+      <div id="conn-gas" class="conn-gas">
+        <label>GASのURL <input type="url" id="conn-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
+        <label>合言葉 <input type="password" id="conn-pass" autocomplete="off"></label>
+        <label>端末名 <input type="text" id="conn-device" maxlength="20" placeholder="例：本部PC、iPad"></label>
+        <p class="hint">端末名は操作履歴に出ます。合言葉はこの端末にだけ保存します。</p>
+        <button type="button" id="conn-test" class="btn-outline">接続を確かめる</button>
+      </div>
+      <p id="conn-result" class="conn-result" role="status"></p>
+      <div class="row dlg-actions">
+        <button type="submit" value="ok" class="btn-primary">保存して読み込み直す</button>
+        <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+        <button type="button" id="conn-backup" class="btn-text conn-backup" title="大会データと進行状態をファイルに保存します（通信できないときの備え）">控えを保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="order-dialog" class="order-dialog">
+    <div>
+      <h2 id="od-title">オーダー</h2>
+      <p id="od-sub" class="hint"></p>
+      <p class="hint">試合：<span id="od-rules"></span></p>
+      <div id="od-sides" class="od-sides"></div>
+      <div id="od-override" class="od-override"></div>
+      <ul id="od-errors" class="msg-list error"></ul>
+      <div class="row dlg-actions">
+        <button type="button" id="od-close" class="btn-outline btn-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>閉じる</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="os-dialog" class="os-dialog">
+    <form method="dialog" id="os-form">
+      <h2>オーダーの設定</h2>
+      <p id="os-note" class="hint"></p>
+      <h3 class="os-h">試合（基本）</h3>
+      <div id="os-matches"></div>
+      <div id="os-stages-box">
+        <h3 class="os-h">段階ごとの指定</h3>
+        <p class="hint">オープン戦など、基本と違う試合で行う段階だけチェックします。</p>
+        <div id="os-stages"></div>
+      </div>
+      <p id="os-fixtures" class="hint"></p>
+      <h3 class="os-h">選手の決まり</h3>
+      <label>女性の枠にも入れる男性の年齢 <span class="os-inline"><input type="number" id="os-senior" min="1" max="129" inputmode="numeric"> 歳以上（空欄：使わない）</span></label>
+      <label>1人が出られる試合数 <span class="os-inline"><input type="number" id="os-max-per" min="1" max="9" inputmode="numeric"> 試合まで</span></label>
+      <label>2試合以上に出てよい人数（1チーム） <span class="os-inline"><input type="number" id="os-max-multi" min="0" max="9" inputmode="numeric"> 人まで</span></label>
+      <h3 class="os-h">提出期限</h3>
+      <label>期限 <select id="os-deadline">
+        <option value="none">なし（未提出の警告だけ）</option>
+        <option value="beforeStart">予定開始の何分前</option>
+        <option value="fixed">決まった時刻</option>
+      </select></label>
+      <label id="os-deadline-min-box">予定開始の <span class="os-inline"><input type="number" id="os-deadline-min" min="0" max="600" inputmode="numeric"> 分前まで</span></label>
+      <label id="os-deadline-time-box">時刻 <input type="time" id="os-deadline-time"></label>
+      <ul id="os-errors" class="msg-list error"></ul>
+      <div class="row dlg-actions">
+        <button type="submit" value="ok" class="btn-primary">保存する</button>
+        <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 結果の入力（紙の表紙に近い並び。docs/07） -->
+  <dialog id="result-dialog" class="result-dialog">
+    <form method="dialog" id="result-form" novalidate>
+      <!-- 上（対戦とチーム）と下（誤り・ボタン）は、スクロールしても見えたままにする -->
+      <div class="rd-head">
+        <h2 id="rd-title">結果</h2>
+        <p id="rd-sub" class="hint"></p>
+        <div class="rd-teams">
+          <span id="rd-team-0" class="rd-team"></span>
+          <span id="rd-total" class="rd-total"></span>
+          <span id="rd-team-1" class="rd-team"></span>
+        </div>
+      </div>
+      <p class="hint">ルール：<span id="rd-rules"></span>。</p>
+      <div id="rd-matches" class="rd-matches"></div>
+      <div class="rd-foot">
+        <ul id="rd-errors" class="msg-list error"></ul>
+        <div class="row dlg-actions">
+          <button type="submit" value="ok" class="btn-primary">保存する</button>
+          <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+          <button type="button" id="rd-clear" class="btn-text danger-text pd-side btn-icon">結果を取り消す</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 同率で決まらない順位を本部が決める（docs/07） -->
+  <dialog id="rank-dialog">
+    <form method="dialog" id="rank-form">
+      <h2>順位を決める</h2>
+      <p id="rank-sub" class="hint"></p>
+      <p id="rank-note"></p>
+      <div id="rank-rows" class="rank-rows"></div>
+      <p class="hint">同じ順位も選べます（例：1位・1位・3位）。</p>
+      <ul id="rank-errors" class="msg-list error"></ul>
+      <div class="row dlg-actions">
+        <button type="submit" value="ok" class="btn-primary">決める</button>
+        <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 順位の確定：決まった順位だけを選んで確定する（docs/11） -->
+  <dialog id="rc-dialog">
+    <form method="dialog" id="rc-form">
+      <h2>順位を確定</h2>
+      <p id="rc-sub" class="hint"></p>
+      <p>決まった順位を選んでください。</p>
+      <div id="rc-rows" class="rc-rows"></div>
+      <p id="rc-tie-hint" class="hint" hidden></p>
+      <p class="hint">選んだ順位のチームが、決勝などの「Aリーグ 1位」の枠に入ります。選ばなかった順位は「－」のままです。</p>
+      <ul id="rc-errors" class="msg-list error"></ul>
+      <div class="row dlg-actions">
+        <button type="submit" value="ok" class="btn-primary">次へ</button>
+        <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 結果の設定（大会ごと。docs/11） -->
+  <dialog id="rs-dialog">
+    <form method="dialog" id="rs-form">
+      <h2>結果の設定</h2>
+      <h3 class="os-h">1マッチのルール</h3>
+      <label>ゲーム数 <select id="rs-games">
+        <option value="1">1ゲーム</option>
+        <option value="3">3ゲーム（2ゲーム先取）</option>
+        <option value="5">5ゲーム（3ゲーム先取）</option>
+      </select></label>
+      <label>1ゲームの点数 <span class="os-inline"><input type="number" id="rs-points" min="1" max="99" inputmode="numeric"> 点</span></label>
+      <label>打ち切りの点数 <span class="os-inline"><input type="number" id="rs-cap" min="1" max="99" inputmode="numeric"> 点</span></label>
+      <p class="hint">打ち切りの点数を1ゲームの点数と同じにすると、デュースなしになります。</p>
+      <h3 class="os-h">勝敗が決まったら残りのダブルスを行わない</h3>
+      <div id="rs-stop-list" class="rs-stop-list"></div>
+      <p class="hint">選んだ段階では、チームの勝敗が決まった後のダブルスを結果の入力で自動で「未実施」にします。行ったときは「通常」に戻して点数を入れられます。</p>
+      <h3 class="os-h">順位の基準（上から順に比べる）</h3>
+      <div id="rs-criteria-list" class="rs-criteria-list"></div>
+      <p class="hint">すべての基準で同じときは、2チームなら直接対戦、3チーム以上なら同率どうしで数え直し、それでも決まらなければ本部が決めます。</p>
+      <p class="hint rs-counting-h">数え方（どの基準も、同じリーグの結果が入った対戦だけを数えます）</p>
+      <ul id="rs-counting" class="hint rs-counting"></ul>
+      <ul id="rs-errors" class="msg-list error"></ul>
+      <div class="row dlg-actions">
+        <button type="submit" value="ok" class="btn-primary">保存する</button>
+        <button type="submit" value="cancel" class="btn-outline" formnovalidate>やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog">
+    <form method="dialog">
+      <h2 id="confirm-title">確認</h2>
+      <ul id="confirm-list" class="msg-list warn"></ul>
+      <div class="row dlg-actions">
+        <button type="submit" value="ok" class="btn-primary" id="confirm-ok">このまま実行</button>
+        <button type="submit" value="cancel" class="btn-outline">やめる</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- 印刷する審判用紙（印刷のときだけ中身を入れる。print.css） -->
+  <div id="print-root" class="print-root" aria-hidden="true"></div>
+</body>
+</html>
